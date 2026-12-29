@@ -1,0 +1,284 @@
+# ---------------------------------------------------------------------------
+# Content Machine: settings
+#
+# There are no AI API keys in this project. Claude Code (your Claude
+# subscription) does the thinking; the Python tools in src/ do the mechanical
+# work locally. The one optional key is your Apify token for scraping X, and it
+# goes in .env (APIFY_TOKEN=...), never here. Paths are relative to the project folder.
+# ---------------------------------------------------------------------------
+
+project:
+  name: Content Machine
+  x_handle: "@your_handle"          # used in reports
+  utc_offset: "+05:45"            # your time zone: post dates and posting hours are shown in it
+
+paths:
+  brain: brain                    # step 1: you (identity, your posts, your thoughts, your voice)
+  identity: brain/identity        # read before every task, never searched
+  research: research              # step 2: other people's content (never your voice)
+  knowledge: knowledge            # what the machine knows about email, SMS and retention, with sources
+  library: library                # what the machine has learned: hooks, angles, formats, engagement
+  content: content                # steps 3-8: ideas -> drafts -> approved -> published
+  inbox: inbox                    # drop PDFs, screenshots and exports here; Claude files them
+  analytics_csv: analytics/post_performance.csv
+  analytics_imports: analytics/imports    # raw X analytics exports
+  analytics_reports: analytics/reports
+  search_index: search_index      # generated; safe to delete and rebuild
+  logs: logs
+  x_scrapes: research/_scrapes       # raw X scrapes from Apify (kept; "_" keeps them out of search)
+  leads: leads                    # brands to pitch (`main.py leads`): meta_ads.csv; never searched
+
+# Every folder the machine reads content from. `source_type` decides whether the
+# content counts as YOURS (and can teach your voice) or someone else's. That
+# mapping is enforced in code (src/core/schemas.py), not here, so a typo in this
+# file can't turn a competitor's post into "your" content.
+#
+# source_type options: my_post, my_thought, voice_transcript, content_idea,
+#   generated, competitor, creator_inspiration, resource, research_note
+sources:
+  # Yours
+  - name: my_posts
+    path: brain/my_content
+    source_type: my_post
+  - name: thought_bank
+    path: brain/thought_bank
+    source_type: my_thought
+  - name: voice_transcripts
+    path: brain/voice_transcripts
+    source_type: voice_transcript
+  # Other people's
+  - name: competitors
+    path: research/competitors
+    source_type: competitor
+  - name: creators
+    path: research/creators
+    source_type: creator_inspiration
+  - name: resources
+    path: research/resources
+    source_type: resource
+  - name: research_notes
+    path: research/notes
+    source_type: research_note
+  # The pipeline
+  - name: ideas
+    path: content/ideas
+    source_type: content_idea
+  - name: drafts
+    path: content/drafts
+    source_type: generated
+  - name: approved
+    path: content/approved
+    source_type: generated
+  - name: published
+    path: content/published
+    source_type: generated
+
+writing:
+  single_post_max_chars: 280      # X's standard limit; raise it if you post long-form with Premium
+  max_promotional_share: 0.10     # at most about 1 in 10 posts carries a soft CTA; comment-to-get (AutoDM) posts count
+  max_sentence_words: 25          # skim check: longer sentences get a warning
+  max_line_chars: 200             # skim check: a longer stretch with no line break reads as a wall of text
+  max_catchphrases_per_post: 3    # the most your real posts used in one post (the badge post); more reads as forced
+  banned_phrases:                 # AI-guru and corporate tells; drafts must never contain these
+    - game-changer
+    - game changer
+    - unlock
+    - leverage
+    - supercharge
+    - elevate
+    - delve
+    - unleash
+    - synergy
+    - best-in-class
+    - in today's fast-paced
+    - let that sink in
+    - here's the thing
+    - it's not just
+    - take it to the next level
+    - harness the power
+    - navigate the
+    - deep dive
+    - "—"                         # em dash: reads as AI-written; use a period or a comma
+    - "🚀"
+  signature_phrases:              # your catchphrases; the checker warns past the limit above, or when most drafts in a batch use them
+    - ecom bros
+    - what do you mean
+    - wdym
+    - asap
+    - watch this print
+    - watch it print
+
+# `main.py search`: Claude searches the knowledge base instead of reading whole folders.
+search:
+  results: 8                      # results per search unless -k says otherwise
+  synonyms:                       # words that mean the same thing; searching one finds them all
+    - [winback, win-back, win back, re-engagement, reengagement]
+    - [abandoned cart, cart abandonment, abandoned carts]
+    - [abandoned checkout, checkout abandonment]
+    - [browse abandonment, abandoned browse]
+    - [post-purchase, post purchase, after purchase]
+    - [ltv, clv, lifetime value, customer lifetime value]
+    - [aov, average order value]
+    - [cro, conversion rate optimization]
+    - [a/b test, a/b testing, ab test, split test]
+    - [popup, pop-up, popups, pop-ups, signup form, sign-up form, opt-in form]
+    - [sms, text message, text messages, texting]
+    - [whatsapp, whats app]
+    - [deliverability, inbox placement, spam folder]
+    - [list hygiene, list cleaning, sunset flow, sunsetting]
+    - [ugc, user-generated content, user generated content]
+    - [bfcm, black friday, cyber monday]
+    - [subscription, subscriptions, subscribe and save, auto-replenish, replenishment]
+    - [repeat purchase, repurchase, repeat customers, returning customers]
+    - [roas, return on ad spend]
+    - [cta, call to action]
+    - [icp, ideal client, ideal customer]
+    - [autodm, auto dm, comment to get]
+
+# Controlled vocabularies for tagging, filtering and reports. Edit freely; keep keys snake_case.
+# Every post gets a frame (why it exists), a pillar (what it's about), a post type,
+# a format, a hook type and a tone.
+taxonomy:
+  frames:                         # target_share = the mix: about a third each
+    authority:
+      description: Speak as the expert who does this every day. Builds authority.
+      target_share: 0.33
+      post_types:
+        case_study: A real client result, what was done and why it worked (real numbers only).
+        results: A real win or outcome, shown plainly.
+        testimonial: A client's own words about working with me (real and approved only).
+        teardown: A breakdown of a brand's emails, flows or SMS. What works, what doesn't, what I'd change.
+        process: Exactly how I do something, step by step. No gatekeeping.
+        hot_take: A strong opinion that comes from doing the work.
+        behind_the_scenes: What actually happens inside the agency.
+    educational:
+      description: Teach something useful. Builds trust and gives value.
+      target_share: 0.34
+      post_types:
+        tip: One quick, actionable tip.
+        how_to: A short tutorial or step-by-step guide.
+        mistake: A common mistake and how to fix it.
+        redesign: A before/after (A/B) redesign of an email or flow, usually with a visual.
+        checklist: A list someone can use today.
+        myth: A popular belief that's wrong, and what's true.
+        insight: A non-obvious "here's why" about email, SMS or retention.
+    relatable:
+      description: Be a person, not a brand. Builds connection.
+      target_share: 0.33
+      post_types:
+        ecom_humor: Funny, true-to-life takes on ecom and marketing life.
+        lesson: A business or life lesson from my own experience.
+        life: Life outside work, like hobbies, food and travel (real details only).
+        confession: An honest admission about a mistake, a struggle or a mess.
+        question: Starts a conversation.
+  funnel_stages:                  # how close the reader is to hiring you; target_share = 40/40/20
+    tof:
+      description: Top of funnel. A stranger stops, relates and follows. Lists, scene jokes, hot takes, common mistakes.
+      target_share: 0.40
+    mof:
+      description: Middle of funnel. A follower sees you know your stuff. Processes, how-tos, tests, teardowns.
+      target_share: 0.40
+    bof:
+      description: Bottom of funnel. A founder gets ready to hire you. Results, client words, audits, objections, a clear offer.
+      target_share: 0.20
+  content_pillars:                # target_share = the topic mix you're aiming for (adds up to 1.0)
+    email_marketing:
+      description: Flows, campaigns, copy, design, segmentation and deliverability.
+      target_share: 0.25
+    klaviyo:
+      description: Klaviyo setup, features, settings, reporting and the mistakes people make in it.
+      target_share: 0.13
+    sms_marketing:
+      description: SMS strategy, flows, campaigns and list growth.
+      target_share: 0.10
+    retention_ltv:
+      description: Repeat purchases, LTV, post-purchase, win-back, loyalty and subscriptions.
+      target_share: 0.18
+    ecommerce_growth:
+      description: The wider ecom game, from founders and offers to CRO, scaling, ad dependence and ecom culture.
+      target_share: 0.12
+    agency_life:
+      description: Running the agency, including clients, wins, lessons and behind the scenes (never invented).
+      target_share: 0.12
+    personal:
+      description: Life outside work, like hobbies, food, travel and routines (real details only).
+      target_share: 0.10
+  formats:
+    single: One post within the standard length limit.
+    long_post: One longer post (X Premium).
+    thread: A hook post followed by numbered follow-up posts.
+    quote_post: Commentary on someone else's post.
+    article: An X Article (X Premium), a title and headed sections.
+  hook_types:
+    contrarian: Goes against common advice.
+    callout: Calls out a mistake or a group ("Ecom bros...").
+    question: Opens with a question.
+    bold_claim: A strong, specific statement.
+    number: Leads with a specific number (only when it's real).
+    story_open: Starts in the middle of a story.
+    relatable_pain: Names a pain the audience feels.
+    curiosity_gap: Teases a payoff.
+    list_promise: Promises a list or steps.
+    observation: An "I noticed..." opener.
+  tones:
+    casual: Chill and conversational.
+    sarcastic: Dry, ironic humor.
+    playful: Light and fun.
+    direct: Blunt, no fluff.
+    serious: Earnest, for points that matter.
+
+# Scraping X posts of the accounts you study: `main.py x scrape` (see .claude/skills/feed/SKILL.md).
+# Runs an Apify actor with your token from .env. Apify's free plan gives $5 of credit a month. Scrape
+# Badger's actor works on it in full: one search per run, views included, no start fee (tested
+# 2026-12-24: 25 posts for $0.00375). Xquik's (xquik/x-tweet-scraper) needs a paid Apify plan since
+# about 2026-12-21: free-plan runs come back empty. Kaito's stops free-plan runs at 50 posts;
+# apidojo/tweet-scraper is demo-only; feedminer/x-tweet-scraper falls back to guest access (no views).
+x_scraper:
+  actor: scrape.badger/twitter-tweets-scraper
+  price_per_1000: 0.15            # USD per 1,000 posts, all in (the test run's bill, 2026-12-24)
+  top_posts: 500                  # every post is filed (the knowledge base); the 500 most popular get the tag top500 (the virality study)
+  rank_by: impressions            # "most popular": impressions (views) or likes
+  text_only: true                 # leave out posts with images, video or a quoted post
+  first_max: 2000                 # posts fetched per account the first time (its newest 2,000 text posts)
+  update_max: 200                 # per account later: only posts since the last scrape
+  settle_days: 7                  # later scrapes re-fetch the last week, while new posts still gain views
+  include_replies: false          # replies cost the same and are mostly chatter
+  competitors:                    # research/competitors/<handle>/: knowledge from every post, virality from the top 500
+    - ExampleOne
+    - exampletwo
+    - Example_Three
+    - examplefour
+    - ExampleFive
+    - ExampleSix
+  creators:                      # research/creators/<handle>/: knowledge, plus hooks worth borrowing
+    - ExampleSeven
+
+# Brands running lots of Meta ads, to pitch: `main.py leads scrape` (see README, "Leads").
+# One Apify run searches Meta's Ad Library for each keyword (active ads in `country`). Every ad comes
+# with its advertiser's total of active ads there and its Instagram, so one run finds the big spenders.
+# Automly's actor: $0.70 per 1,000 ads plus $0.10 each for those two extras, and $0.05 a run (the
+# test run's bill, 2026-12-14: 20 ads, $0.06). Meta's own API leaves out shop ads outside the EU.
+meta_ads:
+  actor: automly/facebook-ad-library-scraper
+  price_per_1000: 0.90            # USD per 1,000 ads with both extras, for the estimate and each run's spending cap
+  start_fee: 0.05                 # USD per run
+  country: US                     # two letters (US, AU, GB...) or ALL; --country changes it for one run
+  keywords:                       # your niches (brand_positioning.md); each keyword is its own search
+    - supplement
+    - vitamins
+    - gut health
+    - protein powder
+    - collagen
+    - greens powder
+    - activewear
+    - clothing brand
+  max_ads_per_keyword: 200        # big advertisers fill the results, so 200 ads find dozens of brands
+  min_active_ads: 51              # "more than 50" active ads in the country
+  max_instagram_followers: 500000 # skip giants above this; 0 = no limit
+  stores_only: true               # keep only advertisers that look like online stores
+  read_sites: true                # read each brand's homepage once: store platform, email/SMS tools, socials
+  site_refresh_days: 30           # read a homepage again after this many days
+
+logging:
+  level: INFO                     # what the terminal shows; logs/app.log always records DEBUG
+  file: logs/app.log

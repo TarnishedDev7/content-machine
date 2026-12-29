@@ -1,0 +1,6 @@
+# Tool configuration only: this project runs as an app (`python main.py`), it isn't installed as a package.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

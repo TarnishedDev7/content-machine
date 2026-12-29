@@ -1,0 +1,46 @@
+# Code-only public copy: personal content folders are ignored below.
+
+# Secrets (the project needs none, but just in case)
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated
+logs/*
+!logs/.gitkeep
+search_index/*
+!search_index/.gitkeep
+
+# Large media: keep the transcripts, not the recordings
+*.mp3
+*.m4a
+*.wav
+*.webm
+*.mp4
+*.mov
+*.ogg
+*.flac
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+
+# Private content: this public repo holds code only
+/brain/
+/research/
+/knowledge/
+/library/
+/content/
+/inbox/
+/analytics/
+/leads/
